@@ -51,7 +51,7 @@ export function useGame(initial: GameState) {
     run(
       applyMove(view, result, option.pieces[0]),
       { kind: 'move', player: view.turn, option, startedAt: performance.now(), stepMs },
-      steps * stepMs + 60,
+      steps * stepMs + 100,
     )
   }, [run, view])
 

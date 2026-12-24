@@ -34,6 +34,7 @@ export function YutSticks({ x, z, lastSticks, animation, backDo }: Props) {
   const group = useRef<Group>(null)
   const seed = useRef(1)
   const invalidate = useThree((s) => s.invalidate)
+  const shadowMap = useThree((s) => s.gl.shadowMap)
   const textures = useMemo(
     () => ({ back: stickBackTexture(), flat: stickFlatTexture(false), marked: stickFlatTexture(true) }),
     [],
@@ -74,6 +75,7 @@ export function YutSticks({ x, z, lastSticks, animation, backDo }: Props) {
         'YZX',
       )
     })
+    if (throwing) shadowMap.needsUpdate = true
     if (progress < 1) invalidate()
   })
 

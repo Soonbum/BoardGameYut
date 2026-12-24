@@ -191,7 +191,7 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   gap: 8px 20px;
-  min-height: 80px;
+  min-height: 88px;
   padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 .turn { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
@@ -230,8 +230,11 @@ dialog button { width: 100%; }
   .top { flex-direction: column; align-items: stretch; }
   .top nav button { flex: 1; }
   .top nav { margin-left: 0; }
-  .panel { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 152px; align-content: start; }
-  .notice { min-height: 1.4em; }
+  .panel { grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
+  /* 단계마다 높이가 달라지면 3D 화면 크기가 바뀌어 움직이던 말이 튄다. */
+  .panel:not(:has(.result)) { grid-template-rows: 44px 36px 66px; }
+  .notice { font-size: 14px; line-height: 18px; align-self: center; }
+  .throw { min-height: 58px; }
 }
 
 /* 작은 화면에서 인원이 많으면 이름을 빼고 번호와 개수만 보여준다. */
@@ -246,7 +249,8 @@ dialog button { width: 100%; }
 @media (max-height: 480px) and (min-width: 560px) {
   .top { flex-direction: row; padding-block: 4px; }
   .top nav button { min-height: 36px; }
-  .panel { grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto); min-height: 60px; padding-block: 4px; }
+  .panel { grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto); min-height: 68px; padding-block: 4px; }
+  .panel:not(:has(.result)) { grid-template-rows: none; }
   .throw, .options button { min-height: 48px; }
 }
 
