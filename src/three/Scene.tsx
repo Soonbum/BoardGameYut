@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import type { Mesh } from 'three'
+import { MeshBasicMaterial, type Mesh } from 'three'
 import { NODE_POSITIONS } from '../game/board'
 import type { GameState, MoveOption } from '../game/engine'
 import type { Animation } from '../game/useGame'
 import { CameraRig } from './CameraRig'
+import { MAX_DPR, SHADOW_MAP_SIZE } from './device'
 import { BOARD_HALF, MAT_HALF, sceneLayout, type SceneLayout, type Tray } from './layout'
 import { Pieces } from './Pieces'
 import { boardTexture, nameTexture } from './textures'
@@ -23,7 +24,7 @@ function Board() {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[BOARD_HALF * 2, BOARD_HALF * 2]} />
-        <meshStandardMaterial map={top} roughness={0.9} />
+        <meshLambertMaterial map={top} />
       </mesh>
     </>
   )
@@ -37,7 +38,7 @@ function Mat({ x, z, active, onThrow }: { x: number; z: number; active: boolean;
       {rings.map((r, i) => (
         <mesh key={r} rotation-x={-Math.PI / 2} position-y={-0.02 + i * 0.006} receiveShadow>
           <circleGeometry args={[r, 48]} />
-          <meshStandardMaterial color={i % 2 ? '#c69a55' : '#b48543'} roughness={1} />
+          <meshLambertMaterial color={i % 2 ? '#c69a55' : '#b48543'} />
         </mesh>
       ))}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.03}>
@@ -55,7 +56,7 @@ function TrayView({ tray, name, color, active }: { tray: Tray; name: string; col
     <group position={[tray.x, 0, tray.z]} scale={tray.scale}>
       <mesh position-y={-0.03} receiveShadow>
         <boxGeometry args={[1.84, 0.08, 1.88]} />
-        <meshStandardMaterial color={active ? '#3f5f7d' : '#223a50'} roughness={0.9} />
+        <meshLambertMaterial color={active ? '#3f5f7d' : '#223a50'} />
       </mesh>
       <mesh position={[0, 0.02, 0.92]}>
         <boxGeometry args={[1.84, 0.1, 0.07]} />
@@ -79,6 +80,18 @@ interface MarkerProps {
   onHover: (on: boolean) => void
 }
 
+// 차례마다 새로 만들면 셰이더를 다시 컴파일하느라 말이 움직이는 순간 멈칫한다.
+const markerMaterials = new Map<string, MeshBasicMaterial>()
+function markerMaterial(color: string, opacity: number) {
+  const key = `${color}/${opacity}`
+  let material = markerMaterials.get(key)
+  if (!material) {
+    material = new MeshBasicMaterial({ color, opacity, transparent: true })
+    markerMaterials.set(key, material)
+  }
+  return material
+}
+
 /** 고를 수 있는 말 둘레의 금빛 고리와 도착 밭 표시 */
 function OptionMarker({ option, color, tray, focused, dimmed, onPick, onHover }: MarkerProps) {
   const ring = useRef<Mesh>(null)
@@ -99,9 +112,8 @@ function OptionMarker({ option, color, tray, focused, dimmed, onPick, onHover }:
   const radius = waiting ? 1.02 * tray.scale : 0.58
   return (
     <>
-      <mesh ref={ring} rotation-x={-Math.PI / 2} position={[x, 0.07, z]}>
+      <mesh ref={ring} rotation-x={-Math.PI / 2} position={[x, 0.07, z]} material={markerMaterial(GOLD, dimmed ? 0.35 : 1)}>
         <ringGeometry args={[radius, radius + 0.13, 48]} />
-        <meshBasicMaterial color={GOLD} transparent opacity={dimmed ? 0.35 : 1} />
       </mesh>
       {/* 손가락으로도 누르기 쉽게 판정 범위를 넓힌다. */}
       <mesh
@@ -111,18 +123,16 @@ function OptionMarker({ option, color, tray, focused, dimmed, onPick, onHover }:
         onPointerOut={() => onHover(false)}
       >
         <cylinderGeometry args={[waiting ? tray.scale : 0.78, waiting ? tray.scale : 0.78, 0.5, 12]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial visible={false} />
       </mesh>
       {target !== undefined && !option.finished && (
-        <mesh rotation-x={-Math.PI / 2} position={[NODE_POSITIONS[target][0], 0.03, NODE_POSITIONS[target][1]]}>
+        <mesh rotation-x={-Math.PI / 2} position={[NODE_POSITIONS[target][0], 0.03, NODE_POSITIONS[target][1]]} material={markerMaterial(color, dimmed ? 0.3 : 0.95)}>
           <ringGeometry args={focused ? [0.3, 0.72, 40] : [0.52, 0.66, 40]} />
-          <meshBasicMaterial color={color} transparent opacity={dimmed ? 0.3 : 0.95} />
         </mesh>
       )}
       {focused && option.path.slice(0, option.finished ? undefined : -1).map((n) => (
-        <mesh key={n} rotation-x={-Math.PI / 2} position={[NODE_POSITIONS[n][0], 0.035, NODE_POSITIONS[n][1]]}>
+        <mesh key={n} rotation-x={-Math.PI / 2} position={[NODE_POSITIONS[n][0], 0.035, NODE_POSITIONS[n][1]]} material={markerMaterial(color, 1)}>
           <circleGeometry args={[0.17, 24]} />
-          <meshBasicMaterial color={color} />
         </mesh>
       ))}
     </>
@@ -143,6 +153,12 @@ export interface SceneProps {
 function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
   const { game, animation, options, focused, onFocus, onPick, onThrow } = props
   const tray = layout.trays[game.turn]
+  const { gl, invalidate } = useThree()
+  // 그림자는 무언가 움직일 때만 다시 그린다. (움직이는 쪽에서 needsUpdate를 켠다)
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+  }, [gl, invalidate, game, layout])
   return (
     <>
       <color attach="background" args={['#1c3247']} />
@@ -152,7 +168,7 @@ function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
         intensity={2.3}
         color="#fff1d6"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
         shadow-camera-left={-17}
         shadow-camera-right={17}
         shadow-camera-top={17}
@@ -165,7 +181,7 @@ function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
       <group>
         <mesh rotation-x={-Math.PI / 2} position-y={-0.42} receiveShadow>
           <planeGeometry args={[160, 160]} />
-          <meshStandardMaterial color="#1f3850" roughness={1} />
+          <meshLambertMaterial color="#1f3850" />
         </mesh>
         <Board />
         <Mat {...layout.mat} active={game.phase === 'throw' && !animation} onThrow={onThrow} />
@@ -209,7 +225,16 @@ function Responsive(props: SceneProps) {
 
 export function Scene(props: SceneProps) {
   return (
-    <Canvas shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 0.5, far: 200 }}>
+    <Canvas
+      shadows="percentage"
+      frameloop="demand"
+      dpr={[1, MAX_DPR]}
+      camera={{ fov: 38, near: 0.5, far: 200 }}
+      onCreated={({ gl }) => {
+        gl.shadowMap.autoUpdate = false
+        gl.shadowMap.needsUpdate = true
+      }}
+    >
       <Responsive {...props} />
     </Canvas>
   )
