@@ -4,6 +4,7 @@ import {
   moveOptions, readSticks, THROWS, waitingPieces,
   type GameState, type MoveOption, type ThrowName,
 } from '../game/engine'
+import { isSoundOn, setSoundOn } from '../game/sound'
 import { useGame } from '../game/useGame'
 import { Scene } from '../three/Scene'
 import { inkOn } from '../three/textures'
@@ -46,6 +47,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const { view: game, animation, throwSticks, move, playOn } = useGame(initial)
   const [chosen, setChosen] = useState<ThrowName | null>(null)
   const [focused, setFocused] = useState<number | null>(null)
+  const [sound, setSound] = useState(isSoundOn)
   const [resetKey, setResetKey] = useState(0)
   const [flash, setFlash] = useState<string | null>(null)
   const rules = useRef<HTMLDialogElement>(null)
@@ -87,6 +89,18 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
         <Scoreboard game={game} />
         <nav>
           <button type="button" onClick={() => setResetKey((k) => k + 1)}>시점 초기화</button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sound}
+            aria-label="소리"
+            onClick={() => {
+              setSoundOn(!sound)
+              setSound(!sound)
+            }}
+          >
+            {sound ? '소리 켬' : '소리 끔'}
+          </button>
           <button type="button" onClick={() => rules.current?.showModal()}>규칙</button>
           <button type="button" onClick={onExit}>나가기</button>
         </nav>

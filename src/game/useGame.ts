@@ -3,7 +3,9 @@ import {
   applyMove, applyThrow, continueForRanks, randomSticks,
   type GameState, type MoveOption, type Sticks, type ThrowName,
 } from './engine'
+import { playMove, playThrow } from './sound'
 import { saveGame } from './storage'
+import { landingAt, SETTLED_AT } from './throwMotion'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -42,6 +44,8 @@ export function useGame(initial: GameState) {
     const sticks = randomSticks()
     const duration = reducedMotion() ? 250 : 1500
     run(applyThrow(view, sticks), { kind: 'throw', sticks, startedAt: performance.now(), duration }, duration)
+    const seconds = duration / 1000
+    playThrow([0, 1, 2, 3].map((i) => landingAt(i) * seconds), SETTLED_AT * seconds)
   }, [run, view])
 
   const move = useCallback((result: ThrowName, option: MoveOption) => {
@@ -53,6 +57,7 @@ export function useGame(initial: GameState) {
       { kind: 'move', player: view.turn, option, startedAt: performance.now(), stepMs },
       steps * stepMs + 100,
     )
+    playMove(steps, stepMs / 1000)
   }, [run, view])
 
   const playOn = useCallback(() => {

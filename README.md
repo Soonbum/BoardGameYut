@@ -24,6 +24,7 @@ npm run build    # dist/에 정적 파일 생성
 - 플레이어별 이름, 말 색, 말 모양(동전·장기알·졸·미니캐릭터·큐브펫). 미니캐릭터와 큐브펫은 한 플레이어의 말도 모두 모습이 다릅니다.
 - 시점 회전·줌·이동 (마우스, 터치)
 - 화면 상단에 플레이어별로 들어온 말 개수 표시
+- 윷 던지는 소리와 말 움직이는 소리 (게임 화면에서 켜고 끄기)
 - 설정과 진행 중인 게임을 local storage에 자동 저장
 - 세로·가로 화면에 맞춰 말판과 윷판 배치 변경
 
@@ -45,6 +46,7 @@ npm run build    # dist/에 정적 파일 생성
 | `src/game/board.ts` | 윷판 29밭의 좌표와 길 |
 | `src/game/engine.ts` | 게임 규칙 (화면과 무관한 순수 함수) |
 | `src/game/storage.ts` | local storage 저장과 검증 |
+| `src/game/sound.ts` | 효과음 (음원 파일 없이 Web Audio로 생성) |
 | `src/game/useGame.ts` | 규칙과 애니메이션 연결 |
 | `src/three/` | 3D 화면 |
 | `src/three/pieceDesigns.tsx` | 말 디자인 목록 |
