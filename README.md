@@ -2,13 +2,42 @@
 
 three.js와 React로 만든 3D 윷놀이입니다. 한 기기에서 2\~20명이 돌아가며 둡니다.
 
-## 실행
+**온라인으로 바로 플레이: <https://soonbum.github.io/BoardGameYut/>** (PC, 휴대전화 모두 가능)
 
-Node.js 22 이상이 필요합니다.
+## PC에 설치해서 실행하기
+
+직접 빌드해 내 컴퓨터에서 실행하는 방법입니다. 한 번 설치하면 인터넷 없이도 플레이할 수 있습니다.
+
+1. 다음 두 프로그램을 설치합니다.
+   - [Node.js](https://nodejs.org) LTS 버전 (22.12 이상)
+   - [Git](https://git-scm.com). 없으면 이 저장소의 **Code → Download ZIP**으로 받아 압축을 풀어도 됩니다.
+2. 터미널에서 게임을 받아 빌드합니다. Windows에서는 **명령 프롬프트**(cmd)를 쓰세요. PowerShell에서는 보안 설정 때문에 `npm`이 막힐 수 있습니다.
+
+   ```bash
+   git clone https://github.com/Soonbum/BoardGameYut.git
+   cd BoardGameYut
+   npm install
+   npm run build
+   ```
+
+   ZIP으로 받았다면 `git clone` 대신 압축을 푼 폴더로 이동한 뒤 `npm install`부터 실행합니다.
+3. 게임을 실행합니다.
+
+   ```bash
+   npm run preview
+   ```
+
+   브라우저에서 <http://localhost:4173>을 엽니다. 끝낼 때는 터미널에서 `Ctrl+C`를 누릅니다.
+
+다음부터는 `BoardGameYut` 폴더에서 3번만 하면 됩니다. 새 버전을 받으려면 `git pull`을 한 뒤 `npm install`과 `npm run build`를 다시 실행합니다.
+
+> `dist/index.html`을 더블클릭해서 열면 브라우저 보안 정책 때문에 게임이 뜨지 않습니다. 꼭 `npm run preview`로 실행하세요.
+> 저장된 게임과 설정은 주소별로 따로 보관되므로, 온라인에서 하던 게임이 PC 설치본으로 이어지지는 않습니다.
+
+## 개발
 
 ```bash
-npm install
-npm run dev      # 개발 서버
+npm run dev      # 개발 서버 (고친 내용이 바로 반영됨)
 npm test         # 규칙·저장 테스트
 npm run build    # dist/에 정적 파일 생성
 ```
