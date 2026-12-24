@@ -99,8 +99,6 @@ export function playMove(steps: number, stepSeconds: number) {
   const now = ctx.currentTime + 0.01
   for (let step = 1; step <= steps; step++) {
     const last = step === steps
-    // 움직임을 줄인 설정에서는 칸이 너무 빨리 지나가므로 도착할 때만 낸다.
-    if (!last && stepSeconds < 0.12) continue
     const at = now + step * stepSeconds
     knock(ctx, out, at, vary(last ? 520 : 640, 0.04), last ? 0.3 : 0.2)
     if (last) thud(ctx, out, at, 0.3)

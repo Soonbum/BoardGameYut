@@ -81,6 +81,11 @@ export function CameraRig({ layout, resetKey }: { layout: SceneLayout; resetKey:
     invalidate()
   }, [camera, invalidate, layout, resetKey, size])
 
-  useFrame(() => { controls.current?.update() })
+  useFrame((_, delta) => {
+    if (!controls.current) return
+    // 관성은 프레임마다 줄어들므로, 주사율이 높아도 60Hz와 같은 빠르기로 멈추게 맞춘다.
+    controls.current.dampingFactor = 1 - 0.95 ** (Math.min(delta, 0.1) * 60)
+    controls.current.update()
+  })
   return null
 }
