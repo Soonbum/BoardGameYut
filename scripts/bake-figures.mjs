@@ -1,9 +1,10 @@
 /**
- * Kenney Mini Characters의 캐릭터를 말로 쓸 수 있게 하나의 GLB로 굽는다.
+ * Kenney 캐릭터 묶음을 말로 쓸 수 있게 하나의 GLB로 굽는다.
  *
- *   node scripts/bake-characters.mjs "<압축을 푼 폴더>/Models/GLB format"
+ *   node scripts/bake-figures.mjs "<Mini Characters>/Models/GLB format" character src/assets/mini-characters.glb
+ *   node scripts/bake-figures.mjs "<Cube Pets>/Models/GLB format" animal src/assets/cube-pets.glb
  *
- * 원본은 캐릭터마다 뼈대와 애니메이션 32개가 들어 있어 모두 합쳐 5MB가 넘는다.
+ * 원본은 하나마다 애니메이션이 수십 개 들어 있어 모두 합치면 5~10MB가 된다.
  * 말은 서 있기만 하면 되므로 idle 첫 자세의 정점만 남기고 정점 형식도 줄인다.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -14,9 +15,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 // three의 파일 로더가 쓰는 브라우저 이벤트. node에는 없다.
 globalThis.ProgressEvent ??= class extends Event {}
 
-const source = process.argv[2]
-const output = new URL('../src/assets/characters.glb', import.meta.url)
-const RANGE = 1 // 정점 좌표는 [-RANGE, RANGE] 안에 있어야 한다.
+const [source, prefix, output] = process.argv.slice(2)
+if (!output) throw new Error('사용법: bake-figures.mjs <GLB 폴더> <파일 이름 앞부분> <출력 파일>')
+/** 깜빡일 때만 보이는 감은 눈은 뺀다. */
+const HIDDEN = new Set(['eyes-closed'])
 
 /** node에는 이미지 디코더가 없으므로 텍스처 참조를 떼고 읽는다. */
 function readGlb(path) {
@@ -38,15 +40,23 @@ function bake(gltf) {
   gltf.scene.updateMatrixWorld(true)
   const out = { position: [], normal: [], uv: [], index: [] }
   gltf.scene.traverse((mesh) => {
-    if (!mesh.isSkinnedMesh) return
+    if (!mesh.isMesh || HIDDEN.has(mesh.name)) return
     const { position, normal, uv, skinIndex, skinWeight } = mesh.geometry.attributes
     const first = out.position.length / 3
     const v = new Vector3()
     const joints = new Vector4()
     const weights = new Vector4()
     for (let i = 0; i < position.count; i++) {
-      mesh.applyBoneTransform(i, v.fromBufferAttribute(position, i)).applyMatrix4(mesh.matrixWorld)
+      v.fromBufferAttribute(position, i)
+      if (mesh.isSkinnedMesh) mesh.applyBoneTransform(i, v)
+      v.applyMatrix4(mesh.matrixWorld)
       out.position.push(v.x, v.y, v.z)
+      out.uv.push(uv.getX(i), uv.getY(i))
+      if (!mesh.isSkinnedMesh) {
+        v.fromBufferAttribute(normal, i).applyNormalMatrix(new Matrix3().getNormalMatrix(mesh.matrixWorld))
+        out.normal.push(v.x, v.y, v.z)
+        continue
+      }
       joints.fromBufferAttribute(skinIndex, i)
       weights.fromBufferAttribute(skinWeight, i)
       const skin = new Matrix4().multiplyScalar(0)
@@ -57,7 +67,6 @@ function bake(gltf) {
       }
       v.fromBufferAttribute(normal, i).applyMatrix3(new Matrix3().setFromMatrix4(skin)).normalize()
       out.normal.push(v.x, v.y, v.z)
-      out.uv.push(uv.getX(i), uv.getY(i))
     }
     for (const i of mesh.geometry.index.array) out.index.push(first + i)
   })
@@ -67,7 +76,7 @@ function bake(gltf) {
 const chunks = []
 let offset = 0
 const json = {
-  asset: { version: '2.0', generator: 'bake-characters', copyright: 'Kenney (www.kenney.nl), CC0 1.0' },
+  asset: { version: '2.0', generator: 'bake-figures', copyright: 'Kenney (www.kenney.nl), CC0 1.0' },
   extensionsUsed: ['KHR_mesh_quantization'],
   extensionsRequired: ['KHR_mesh_quantization'],
   scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], accessors: [], bufferViews: [],
@@ -90,9 +99,12 @@ function accessor(data, componentType, type, count, extra, stride) {
   return json.accessors.length - 1
 }
 
-const names = readdirSync(source).filter((f) => /^character-.*\.glb$/.test(f)).sort()
-for (const file of names) {
-  const { position, normal, uv, index } = bake(await readGlb(join(source, file)))
+const names = readdirSync(source).filter((f) => f.startsWith(`${prefix}-`) && f.endsWith('.glb')).sort()
+const baked = []
+for (const file of names) baked.push([file, bake(await readGlb(join(source, file)))])
+/** 정수로 줄인 좌표 ±1이 나타내는 실제 길이. 노드 크기로 되돌린다. */
+const RANGE = Math.ceil(baked.reduce((m, [, { position }]) => position.reduce((n, v) => Math.max(n, Math.abs(v)), m), 0))
+for (const [file, { position, normal, uv, index }] of baked) {
   const count = position.length / 3
   const p = new Int16Array(count * 4)
   const n = new Int8Array(count * 4)
@@ -102,7 +114,6 @@ for (const file of names) {
   for (let i = 0; i < count; i++) {
     for (let k = 0; k < 3; k++) {
       const value = position[i * 3 + k]
-      if (Math.abs(value) > RANGE) throw new Error(`${file}: 좌표가 범위를 벗어남`)
       const q = Math.round((value / RANGE) * 32767)
       p[i * 4 + k] = q
       min[k] = Math.min(min[k], q)
@@ -115,7 +126,7 @@ for (const file of names) {
     }
   }
   const mesh = {
-    name: file.replace(/^character-|\.glb$/g, ''),
+    name: file.slice(prefix.length + 1, -4),
     primitives: [{
       attributes: {
         POSITION: accessor(p, 5122, 'VEC3', count, { normalized: true, min, max }, 8),
@@ -128,8 +139,8 @@ for (const file of names) {
   }
   json.meshes.push(mesh)
   json.scenes[0].nodes.push(json.nodes.length)
-  json.nodes.push({ name: mesh.name, mesh: json.meshes.length - 1 })
-  console.log(mesh.name, `정점 ${count}`, 'x/y/z', min.map((m, k) => `${(m / 32767).toFixed(2)}~${(max[k] / 32767).toFixed(2)}`).join(' '))
+  json.nodes.push({ name: mesh.name, mesh: json.meshes.length - 1, scale: [RANGE, RANGE, RANGE] })
+  console.log(mesh.name, `정점 ${count}`, 'x/y/z', min.map((m, k) => `${((m / 32767) * RANGE).toFixed(2)}~${((max[k] / 32767) * RANGE).toFixed(2)}`).join(' '))
 }
 json.images[0].bufferView = view(readFileSync(join(source, 'Textures/colormap.png')))
 
@@ -146,4 +157,4 @@ const binHeader = Buffer.alloc(8)
 binHeader.writeUInt32LE(offset, 0)
 binHeader.write('BIN\0', 4)
 writeFileSync(output, Buffer.concat([header, text, binHeader, ...chunks]))
-console.log(`캐릭터 ${names.length}개, ${Math.round((28 + text.length + offset) / 1024)}KB`)
+console.log(`모델 ${names.length}개, ${Math.round((28 + text.length + offset) / 1024)}KB`)

@@ -21,7 +21,7 @@ npm run build    # dist/에 정적 파일 생성
 ## 기능
 
 - 플레이어 2\~20명, 한 사람당 말 1\~20개, 백도 켜기/끄기
-- 플레이어별 이름, 말 색, 말 모양(동전·장기알·졸·캐릭터). 캐릭터는 한 플레이어의 말도 모두 모습이 다릅니다.
+- 플레이어별 이름, 말 색, 말 모양(동전·장기알·졸·미니캐릭터·큐브펫). 미니캐릭터와 큐브펫은 한 플레이어의 말도 모두 모습이 다릅니다.
 - 시점 회전·줌·이동 (마우스, 터치)
 - 화면 상단에 플레이어별로 들어온 말 개수 표시
 - 설정과 진행 중인 게임을 local storage에 자동 저장
@@ -55,10 +55,11 @@ npm run build    # dist/에 정적 파일 생성
 `src/three/pieceDesigns.tsx`의 `PIECE_DESIGNS`에 항목을 추가하면 설정 화면에 바로 나타납니다.
 `Model`은 플레이어 색과 번호를 받는 React 컴포넌트이고, 반지름 `PIECE_RADIUS`(0.44) 안에서 바닥이 `y=0`에 오도록 그립니다.
 `individual`을 켜면 말을 쌓지 않고 나란히 세우며, `variant` 값으로 말마다 다른 모습을 그릴 수 있습니다.
-외부 3D 모델을 쓰는 예는 `src/three/CharacterModel.tsx`에 있습니다. 아직 게임 안에서 모델 파일을 올리는 화면은 없습니다.
+외부 3D 모델을 쓰는 예는 `src/three/figureModel.tsx`에 있습니다. 아직 게임 안에서 모델 파일을 올리는 화면은 없습니다.
 
-캐릭터 모델은 [Kenney](https://www.kenney.nl)의 Mini Characters 2.0(CC0)입니다. `src/assets/characters.glb`는 원본 GLB에서 애니메이션을 빼고 20개를 한 파일로 줄인 것으로, 다음 명령으로 다시 만들 수 있습니다.
+미니캐릭터(20종)와 큐브펫(45종)은 [Kenney](https://www.kenney.nl)의 Mini Characters 2.0과 Cube Pets 3.0(모두 CC0)입니다. `src/assets/`의 GLB는 원본에서 애니메이션을 빼고 묶음마다 한 파일로 줄인 것으로, 다음 명령으로 다시 만들 수 있습니다.
 
 ```bash
-node scripts/bake-characters.mjs "<압축을 푼 폴더>/Models/GLB format"
+node scripts/bake-figures.mjs "<Mini Characters>/Models/GLB format" character src/assets/mini-characters.glb
+node scripts/bake-figures.mjs "<Cube Pets>/Models/GLB format" animal src/assets/cube-pets.glb
 ```

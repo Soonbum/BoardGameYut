@@ -41,8 +41,8 @@ export const pieceFaceTexture = (color: string, label: string) =>
     ctx.fillText(label, 64, 68)
   })
 
-/** 캐릭터 받침 윗면. 캐릭터에 가리지 않게 번호를 앞쪽에 적는다. */
-export const characterBaseTexture = (color: string, label: string) =>
+/** 모델을 세우는 받침 윗면. 모델에 가리지 않게 번호를 앞쪽에 적는다. */
+export const figureBaseTexture = (color: string, label: string) =>
   canvasTexture(128, 128, (ctx) => {
     ctx.fillStyle = color
     ctx.fillRect(0, 0, 128, 128)
