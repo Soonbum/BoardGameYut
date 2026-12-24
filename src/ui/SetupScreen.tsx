@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { MAX_PIECES, MAX_PLAYERS, MIN_PIECES, MIN_PLAYERS, type PlayerConfig } from '../game/engine'
 import type { Settings } from '../game/storage'
+import { preloadCharacters } from '../three/CharacterModel'
 import { PIECE_DESIGNS } from '../three/pieceDesigns'
 import { inkOn } from '../three/textures'
 
@@ -40,6 +41,8 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
   const setPlayer = (index: number, patch: Partial<PlayerConfig>) =>
     set({ players: settings.players.map((p, i) => (i === index ? { ...p, ...patch } : p)) })
   const active = settings.players.slice(0, settings.playerCount)
+  const usesCharacters = active.some((p) => p.design === 'character')
+  useEffect(() => { if (usesCharacters) preloadCharacters() }, [usesCharacters])
   const sameColor = (color: string) => active.filter((p) => p.color.toLowerCase() === color.toLowerCase()).length > 1
 
   return (
@@ -69,7 +72,19 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
       </section>
 
       <section>
-        <h2>플레이어와 말</h2>
+        <div className="players-head">
+          <h2>플레이어와 말</h2>
+          <label>
+            모두 바꾸기
+            <select
+              value={active.every((p) => p.design === active[0].design) ? active[0].design : ''}
+              onChange={(e) => set({ players: settings.players.map((p) => ({ ...p, design: e.target.value })) })}
+            >
+              <option value="" disabled>섞어 씀</option>
+              {PIECE_DESIGNS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </label>
+        </div>
         <ol className="players">
           {active.map((p, i) => (
             <li key={i}>
@@ -92,6 +107,7 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
             </li>
           ))}
         </ol>
+        {usesCharacters && <p className="hint">캐릭터는 말마다 모습이 다릅니다. 받침의 색과 번호로 누구 말인지 구분합니다.</p>}
       </section>
 
       <div className="start">

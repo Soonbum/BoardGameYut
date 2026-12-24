@@ -74,6 +74,10 @@ describe('차례 진행', () => {
     expect(g.pieces[1].every((p) => p.node === null)).toBe(true)
     expect(g).toMatchObject({ turn: 0, phase: 'throw', throwsLeft: 1 })
   })
+  it('대기 중인 말은 골라서 낼 수 있다', () => {
+    const g = applyMove(applyThrow(game(), STICKS.do), 'do', 1)
+    expect(g.pieces[0].map((p) => p.node)).toEqual([null, 1, null, null])
+  })
   it('업은 말은 함께 움직인다', () => {
     let g = place(place(game(), 0, 0, 3), 0, 1, 1)
     g = applyMove(applyThrow(g, STICKS.gae), 'gae', 1)
