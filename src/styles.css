@@ -81,7 +81,7 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
 
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; cursor: pointer; }
 .toggle small { display: block; margin-top: 4px; color: var(--muted); }
-[role='switch'] {
+input[role='switch'] {
   appearance: none;
   flex: none;
   position: relative;
@@ -93,7 +93,7 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
   cursor: pointer;
   transition: background 0.15s;
 }
-[role='switch']::after {
+input[role='switch']::after {
   content: '';
   position: absolute;
   inset: 4px auto 4px 4px;
@@ -102,8 +102,8 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
   background: var(--paper);
   transition: translate 0.15s;
 }
-[role='switch']:checked { background: var(--red); }
-[role='switch']:checked::after { translate: 24px 0; }
+input[role='switch']:checked { background: var(--red); }
+input[role='switch']:checked::after { translate: 24px 0; }
 
 .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px 24px; }
 .players li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
@@ -234,7 +234,7 @@ dialog button { width: 100%; }
 
 @media (max-width: 720px) {
   .top { flex-direction: column; align-items: stretch; }
-  .top nav button { flex: 1; }
+  .top nav button { flex: 1 1 auto; padding: 0 6px; }
   .top nav { margin-left: 0; }
   .panel { grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
   /* 단계마다 높이가 달라지면 3D 화면 크기가 바뀌어 움직이던 말이 튄다. */

@@ -6,6 +6,7 @@ import {
 
 const SETTINGS_KEY = 'yut:settings:v1'
 const GAME_KEY = 'yut:game:v1'
+const SOUND_KEY = 'yut:sound:v1'
 
 export interface Settings {
   playerCount: number
@@ -89,5 +90,7 @@ function write(key: string, value: unknown) {
 
 export const loadSettings = () => parseSettings(read(SETTINGS_KEY))
 export const saveSettings = (settings: Settings) => write(SETTINGS_KEY, settings)
+export const loadSound = () => read(SOUND_KEY) !== false
+export const saveSound = (on: boolean) => write(SOUND_KEY, on)
 export const loadGame = () => parseGame(read(GAME_KEY))
 export const saveGame = (game: GameState) => write(GAME_KEY, game)

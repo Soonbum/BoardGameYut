@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CylinderGeometry, DoubleSide, Group, PlaneGeometry } from 'three'
 import type { Sticks } from '../game/engine'
+import { stickMotion } from '../game/throwMotion'
 import type { Animation } from '../game/useGame'
 import { stickBackTexture, stickFlatTexture } from './textures'
 
@@ -51,11 +52,7 @@ export function YutSticks({ x, z, lastSticks, animation, backDo }: Props) {
     const progress = throwing ? clamp((performance.now() - throwing.startedAt) / throwing.duration) : 1
     const s = seed.current
     group.current.children.forEach((stick, i) => {
-      // 0.72까지 날아가고, 그 뒤로 한 번 작게 튄다.
-      const delay = i * 0.02
-      const t = clamp((progress - delay) / (0.94 - delay))
-      const air = clamp(t / 0.72)
-      const bounce = clamp((t - 0.72) / 0.28)
+      const { air, bounce } = stickMotion(progress, i)
       const height = 4 * air * (1 - air) * (4.2 + noise(s, i + 20)) + 4 * bounce * (1 - bounce) * 0.35
       const flatUp = sticks[i]
       const spread = air
