@@ -7,7 +7,12 @@ import { playMove, playThrow } from './sound'
 import { saveGame } from './storage'
 import { landingAt, SETTLED_AT } from './throwMotion'
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/**
+ * 던지기와 이동은 결과를 읽는 데 필요한 움직임이라 기기 설정과 상관없이 같은 속도로 보여준다.
+ * '동작 줄이기'(Windows의 애니메이션 효과 끔)에 맞춰 시간을 줄이면 오히려 너무 빨라 따라갈 수 없다.
+ */
+const THROW_MS = 1500
+const STEP_MS = 260
 
 export type Animation =
   | { kind: 'throw'; sticks: Sticks; startedAt: number; duration: number }
@@ -42,22 +47,20 @@ export function useGame(initial: GameState) {
   const throwSticks = useCallback(() => {
     if (busy.current || view.phase !== 'throw') return
     const sticks = randomSticks()
-    const duration = reducedMotion() ? 250 : 1500
-    run(applyThrow(view, sticks), { kind: 'throw', sticks, startedAt: performance.now(), duration }, duration)
-    const seconds = duration / 1000
+    run(applyThrow(view, sticks), { kind: 'throw', sticks, startedAt: performance.now(), duration: THROW_MS }, THROW_MS)
+    const seconds = THROW_MS / 1000
     playThrow([0, 1, 2, 3].map((i) => landingAt(i) * seconds), SETTLED_AT * seconds)
   }, [run, view])
 
   const move = useCallback((result: ThrowName, option: MoveOption) => {
     if (busy.current || view.phase !== 'move') return
-    const stepMs = reducedMotion() ? 60 : 260
     const steps = option.path.length + (option.finished ? 1 : 0)
     run(
       applyMove(view, result, option.pieces[0]),
-      { kind: 'move', player: view.turn, option, startedAt: performance.now(), stepMs },
-      steps * stepMs + 100,
+      { kind: 'move', player: view.turn, option, startedAt: performance.now(), stepMs: STEP_MS },
+      steps * STEP_MS + 100,
     )
-    playMove(steps, stepMs / 1000)
+    playMove(steps, STEP_MS / 1000)
   }, [run, view])
 
   const playOn = useCallback(() => {
