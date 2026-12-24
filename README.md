@@ -13,6 +13,11 @@ npm test         # 규칙·저장 테스트
 npm run build    # dist/에 정적 파일 생성
 ```
 
+## 배포
+
+`main`에 올라간 코드는 테스트와 빌드를 통과하면 GitHub Actions가 <https://soonbum.github.io/BoardGameYut/>에 배포합니다.
+처음 한 번은 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꿔야 합니다.
+
 ## 기능
 
 - 플레이어 2~20명, 한 사람당 말 1~20개, 백도 켜기/끄기
