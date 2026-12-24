@@ -121,7 +121,7 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
 }
 .swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .swatch:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
-.players input[type='text'], .players select {
+.players input[type='text'], .players select, .players-head select {
   width: 100%;
   height: 44px;
   padding: 0 12px;
@@ -130,6 +130,12 @@ input[type='range'] { flex: 1; min-width: 0; height: 44px; accent-color: var(--r
   background: var(--indigo);
   font-size: 16px;
 }
+
+.players-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.players-head h2 { margin: 0; }
+.players-head label { flex: none; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.players-head select { width: auto; color: var(--paper); }
+.hint { margin-top: 12px; color: var(--muted); }
 
 .start {
   position: sticky;

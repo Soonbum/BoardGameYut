@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { MeshBasicMaterial, type Mesh } from 'three'
+import { MeshBasicMaterial, Vector3, type Mesh } from 'three'
 import { NODE_POSITIONS } from '../game/board'
-import type { GameState, MoveOption } from '../game/engine'
+import { waitingPieces, withWaitingPiece, type GameState, type MoveOption } from '../game/engine'
 import type { Animation } from '../game/useGame'
 import { CameraRig } from './CameraRig'
 import { MAX_DPR, SHADOW_MAP_SIZE } from './device'
 import { BOARD_HALF, MAT_HALF, sceneLayout, type SceneLayout, type Tray } from './layout'
-import { Pieces } from './Pieces'
+import { getDesign } from './pieceDesigns'
+import { Pieces, trayPose } from './Pieces'
 import { boardTexture, nameTexture } from './textures'
 import { YutSticks } from './YutSticks'
 
@@ -76,7 +77,7 @@ interface MarkerProps {
   tray: Tray
   focused: boolean
   dimmed: boolean
-  onPick: () => void
+  onPick: (e: ThreeEvent<MouseEvent>) => void
   onHover: (on: boolean) => void
 }
 
@@ -107,7 +108,7 @@ function OptionMarker({ option, color, tray, focused, dimmed, onPick, onHover }:
   const pick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 8) return
     e.stopPropagation()
-    onPick()
+    onPick(e)
   }
   const radius = waiting ? 1.02 * tray.scale : 0.58
   return (
@@ -153,7 +154,21 @@ export interface SceneProps {
 function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
   const { game, animation, options, focused, onFocus, onPick, onThrow } = props
   const tray = layout.trays[game.turn]
+  const individual = getDesign(game.players[game.turn].design).individual ?? false
   const { gl, invalidate } = useThree()
+
+  /** 말판을 눌렀을 때 낼 말. 말마다 모습이 다르면 누른 곳에서 가장 가까운 말이다. */
+  const waitingPieceAt = (e: ThreeEvent<MouseEvent>) => {
+    const waiting = waitingPieces(game, game.turn)
+    if (!individual) return waiting[waiting.length - 1]
+    const total = game.pieces[game.turn].length
+    const distance = (piece: number) => {
+      const { x, y, z, scale } = trayPose(tray, piece, total)
+      return e.ray.distanceSqToPoint(new Vector3(x, y + 0.55 * scale, z))
+    }
+    return waiting.reduce((a, b) => (distance(b) < distance(a) ? b : a))
+  }
+
   // 그림자는 무언가 움직일 때만 다시 그린다. (움직이는 쪽에서 needsUpdate를 켠다)
   useEffect(() => {
     gl.shadowMap.needsUpdate = true
@@ -195,7 +210,8 @@ function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
           animation={animation}
           pickerFor={(piece) => {
             const option = options.find((o) => o.pieces.includes(piece))
-            return option && (() => onPick(option))
+              ?? (individual && waitingPieces(game, game.turn).includes(piece) ? options.find((o) => o.from === null) : undefined)
+            return option && (() => onPick(option.from === null ? withWaitingPiece(option, piece) : option))
           }}
         />
         {options.map((o) => (
@@ -206,7 +222,7 @@ function World({ layout, ...props }: SceneProps & { layout: SceneLayout }) {
             color={game.players[game.turn].color}
             focused={focused === o.pieces[0]}
             dimmed={focused !== null && focused !== o.pieces[0]}
-            onPick={() => onPick(o)}
+            onPick={(e) => onPick(o.from === null ? withWaitingPiece(o, waitingPieceAt(e)) : o)}
             onHover={(on) => onFocus(on ? o.pieces[0] : null)}
           />
         ))}

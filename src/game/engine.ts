@@ -136,6 +136,10 @@ export function moveOptions(game: GameState, result: ThrowName): MoveOption[] {
   return options
 }
 
+/** 대기 중인 말 가운데 어느 것을 낼지 바꾼다. 가는 길은 모두 같다. */
+export const withWaitingPiece = (option: MoveOption, piece: number): MoveOption =>
+  option.from === null ? { ...option, pieces: [piece] } : option
+
 const activePlayers = (game: GameState) =>
   game.players.flatMap((_, i) => (game.ranks.includes(i) ? [] : [i]))
 
@@ -172,7 +176,11 @@ export function applyThrow(game: GameState, sticks: Sticks): GameState {
 
 export function applyMove(game: GameState, result: ThrowName, pieceIndex: number): GameState {
   if (game.phase !== 'move' || !game.results.includes(result)) return game
-  const option = moveOptions(game, result).find((o) => o.pieces.includes(pieceIndex))
+  const options = moveOptions(game, result)
+  const entering = options.find((o) => o.from === null)
+  const option = entering && waitingPieces(game, game.turn).includes(pieceIndex)
+    ? withWaitingPiece(entering, pieceIndex)
+    : options.find((o) => o.pieces.includes(pieceIndex))
   if (!option) return game
 
   const results = [...game.results]

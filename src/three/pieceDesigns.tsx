@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ComponentType } from 'react'
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three'
+import { CharacterModel } from './CharacterModel'
 import { pieceFaceTexture } from './textures'
 
 /** 모든 말은 이 반지름 안에, 바닥이 y=0에 오도록 그린다. */
@@ -9,6 +10,9 @@ export interface PieceModelProps {
   color: string
   /** 플레이어 번호. 색이 비슷해도 구분할 수 있게 표시한다. */
   label: string
+  /** 게임 안에서 말마다 다른 번호. 말마다 모습이 다른 디자인이 쓴다. */
+  variant: number
+  castShadow: boolean
 }
 
 /**
@@ -18,8 +22,10 @@ export interface PieceModelProps {
 export interface PieceDesign {
   id: string
   name: string
-  /** 업거나 쌓을 때 말 하나가 차지하는 높이 */
+  /** 겹쳐 쌓을 때 말 하나가 차지하는 높이. individual이면 쓰지 않는다. */
   stackHeight: number
+  /** 말마다 모습이 다르다. 쌓지 않고 나란히 세우며, 대기 중인 말도 골라서 낸다. */
+  individual?: boolean
   Model: ComponentType<PieceModelProps>
 }
 
@@ -39,11 +45,11 @@ function lathe(profile: Array<[number, number]>, segments: number): BufferGeomet
 }
 
 function latheModel(geometry: BufferGeometry): ComponentType<PieceModelProps> {
-  return function LatheModel({ color, label }) {
+  return function LatheModel({ color, label, castShadow }) {
     const map = useMemo(() => pieceFaceTexture(color, label), [color, label])
     useEffect(() => () => map.dispose(), [map])
     return (
-      <mesh geometry={geometry} castShadow receiveShadow>
+      <mesh geometry={geometry} castShadow={castShadow} receiveShadow>
         <meshStandardMaterial map={map} roughness={0.42} metalness={0.08} />
       </mesh>
     )
@@ -64,6 +70,7 @@ export const PIECE_DESIGNS: readonly PieceDesign[] = [
   { id: 'coin', name: '동전', stackHeight: 0.15, Model: latheModel(COIN) },
   { id: 'janggi', name: '장기알', stackHeight: 0.2, Model: latheModel(JANGGI) },
   { id: 'pawn', name: '졸', stackHeight: 0.3, Model: latheModel(PAWN) },
+  { id: 'character', name: '캐릭터', stackHeight: 0, individual: true, Model: CharacterModel },
 ]
 
 export const getDesign = (id: string): PieceDesign =>
