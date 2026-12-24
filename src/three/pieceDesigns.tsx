@@ -1,6 +1,8 @@
 import { useEffect, useMemo, type ComponentType } from 'react'
 import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three'
-import { CharacterModel } from './CharacterModel'
+import cubePetsUrl from '../assets/cube-pets.glb?url'
+import miniCharactersUrl from '../assets/mini-characters.glb?url'
+import { figureModel, preloadFigures, type FigureSet } from './figureModel'
 import { pieceFaceTexture } from './textures'
 
 /** 모든 말은 이 반지름 안에, 바닥이 y=0에 오도록 그린다. */
@@ -26,6 +28,8 @@ export interface PieceDesign {
   stackHeight: number
   /** 말마다 모습이 다르다. 쌓지 않고 나란히 세우며, 대기 중인 말도 골라서 낸다. */
   individual?: boolean
+  /** 모델 파일을 미리 받는다. 설정 화면에서 이 디자인을 고르면 부른다. */
+  preload?: () => void
   Model: ComponentType<PieceModelProps>
 }
 
@@ -66,11 +70,22 @@ const PAWN = lathe(
   28,
 )
 
+const figureDesign = (id: string, name: string, set: FigureSet): PieceDesign => ({
+  id,
+  name,
+  stackHeight: 0,
+  individual: true,
+  preload: () => preloadFigures(set),
+  Model: figureModel(set),
+})
+
 export const PIECE_DESIGNS: readonly PieceDesign[] = [
   { id: 'coin', name: '동전', stackHeight: 0.15, Model: latheModel(COIN) },
   { id: 'janggi', name: '장기알', stackHeight: 0.2, Model: latheModel(JANGGI) },
   { id: 'pawn', name: '졸', stackHeight: 0.3, Model: latheModel(PAWN) },
-  { id: 'character', name: '캐릭터', stackHeight: 0, individual: true, Model: CharacterModel },
+  // 이미 저장된 설정이 있으므로 id는 바꾸지 않는다.
+  figureDesign('character', '미니캐릭터', { url: miniCharactersUrl, scale: 1.35, z: -0.07 }),
+  figureDesign('cubepet', '큐브펫', { url: cubePetsUrl, scale: 0.5, z: -0.12 }),
 ]
 
 export const getDesign = (id: string): PieceDesign =>

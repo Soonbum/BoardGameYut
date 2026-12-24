@@ -1,8 +1,7 @@
 import { useEffect, useId } from 'react'
 import { MAX_PIECES, MAX_PLAYERS, MIN_PIECES, MIN_PLAYERS, type PlayerConfig } from '../game/engine'
 import type { Settings } from '../game/storage'
-import { preloadCharacters } from '../three/CharacterModel'
-import { PIECE_DESIGNS } from '../three/pieceDesigns'
+import { getDesign, PIECE_DESIGNS } from '../three/pieceDesigns'
 import { inkOn } from '../three/textures'
 
 interface CounterProps {
@@ -41,8 +40,12 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
   const setPlayer = (index: number, patch: Partial<PlayerConfig>) =>
     set({ players: settings.players.map((p, i) => (i === index ? { ...p, ...patch } : p)) })
   const active = settings.players.slice(0, settings.playerCount)
-  const usesCharacters = active.some((p) => p.design === 'character')
-  useEffect(() => { if (usesCharacters) preloadCharacters() }, [usesCharacters])
+  const designs = [...new Set(active.map((p) => p.design))].map(getDesign)
+  const designIds = designs.map((d) => d.id).join()
+  useEffect(() => {
+    for (const id of designIds.split(',')) getDesign(id).preload?.()
+  }, [designIds])
+  const individualNames = designs.filter((d) => d.individual).map((d) => d.name).join(', ')
   const sameColor = (color: string) => active.filter((p) => p.color.toLowerCase() === color.toLowerCase()).length > 1
 
   return (
@@ -107,7 +110,7 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
             </li>
           ))}
         </ol>
-        {usesCharacters && <p className="hint">캐릭터는 말마다 모습이 다릅니다. 받침의 색과 번호로 누구 말인지 구분합니다.</p>}
+        {individualNames && <p className="hint">말마다 모습이 다른 말: {individualNames}. 받침의 색과 번호로 누구 말인지 구분합니다.</p>}
       </section>
 
       <div className="start">
