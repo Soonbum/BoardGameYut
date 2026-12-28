@@ -18,19 +18,27 @@ def tap(label,last=False):
     x1,y1,x2,y2=map(int,re.findall(r'\d+',ns[-1 if last else 0].get('bounds')))
     print('tap',label,(x1,y1,x2,y2)); adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)); return True
 print(adb('install',apk1)); print(adb('shell','dumpsys','package','com.google.android.webview').stdout.count('versionName'), re.findall('versionName=.*',adb('shell','dumpsys','package','com.google.android.webview').stdout))
+adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed')
 launch=lambda: adb('shell','am','start','-W','-n',f'{pkg}/.MainActivity')
-print(launch().stdout); time.sleep(25); shot('1-setup')
+print(launch().stdout); time.sleep(15); shot('1-setup')
 tap('1번 말 색'); time.sleep(6); shot('2-color'); print([n.get('text') for n in nodes() if n.get('text')][:25]); adb('shell','input','keyevent','4'); time.sleep(3); shot('2b-after')
 tap('1번 이름'); time.sleep(4); adb('shell','input','text','ABC'); time.sleep(3); shot('3-keyboard'); adb('shell','input','keyevent','111'); time.sleep(3)
 for _ in range(5):
     if tap(start): break
     adb('shell','input','swipe','500','1600','500','600'); time.sleep(3)
-time.sleep(25); shot('4-game')
+time.sleep(15); shot('4-game')
 for i,a in enumerate(actions): tap(a); time.sleep(12); shot(f'5-action{i}')
 adb('shell','settings','put','system','accelerometer_rotation','0'); adb('shell','settings','put','system','user_rotation','1'); time.sleep(12); shot('6-landscape')
 adb('shell','settings','put','system','user_rotation','0'); time.sleep(5)
 print('update',adb('install','-r',apk2)); print(re.findall('version(?:Name|Code)=.*',adb('shell','dumpsys','package',pkg).stdout))
-print(launch().stdout); time.sleep(25); shot('7-after-update'); print([n.get('text') for n in nodes() if n.get('text')][:40])
+print(launch().stdout); time.sleep(15); shot('7-after-update'); print([n.get('text') for n in nodes() if n.get('text')][:40])
 adb('shell','input','keyevent','3'); time.sleep(3); shot('8-home')
 log=adb('logcat','-d').stdout; open('shots/logcat.txt','w').write(log)
-print('\n'.join(l for l in log.splitlines() if re.search(r'chromium.*CONSOLE|FATAL|AndroidRuntime|WebGL',l))[:4000])
+print('\n'.join(l for l in log.splitlines() if re.search(r'chromium.*CONSOLE|FATAL|WebGL',l))[:4000])
+
+import base64,io
+from PIL import Image
+for f in sorted(os.listdir('shots')):
+    if not f.endswith('.png'): continue
+    im=Image.open('shots/'+f).convert('RGB'); im.thumbnail((900,900)); b=io.BytesIO(); im.save(b,'JPEG',quality=70); t=base64.b64encode(b.getvalue()).decode()
+    for i in range(0,len(t),3000): print('IMG',f[:-4],t[i:i+3000])
