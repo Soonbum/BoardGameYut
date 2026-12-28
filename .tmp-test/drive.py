@@ -19,12 +19,16 @@ def tap(label,last=False):
     print('tap',label,(x1,y1,x2,y2)); adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)); return True
 print(adb('install',apk1)); print(adb('shell','dumpsys','package','com.google.android.webview').stdout.count('versionName'), re.findall('versionName=.*',adb('shell','dumpsys','package','com.google.android.webview').stdout))
 adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed')
+adb('shell','settings','put','global','hide_error_dialogs','1')
 launch=lambda: adb('shell','am','start','-W','-n',f'{pkg}/.MainActivity')
 print(launch().stdout); time.sleep(15); shot('1-setup')
-tap('#'); time.sleep(5); shot('2-color')
+f=[n for n in nodes() if n.get('text')=='플레이어 1']
+if f:
+    x1,y1,x2,y2=map(int,re.findall(r'\d+',f[-1].get('bounds'))); print('tap color',x1-80,(y1+y2)//2); adb('shell','input','tap',str(x1-80),str((y1+y2)//2))
+time.sleep(5); shot('2-color')
 ns=nodes(); print('COLOR', [n.get('text') for n in ns if n.get('text')][:12], {n.get('package') for n in ns})
 if not any('명' in (n.get('text') or '') for n in ns): adb('shell','input','keyevent','4'); time.sleep(3)
-tap('플레이어 1'); time.sleep(3); adb('shell','input','text','ABC'); time.sleep(3); shot('3-keyboard'); adb('shell','input','keyevent','111'); time.sleep(3)
+tap('플레이어 1',True); time.sleep(3); adb('shell','input','text','ABC'); time.sleep(3); shot('3-keyboard'); adb('shell','input','keyevent','111'); time.sleep(3)
 for _ in range(5):
     if tap(start): break
     adb('shell','input','swipe','500','1600','500','600'); time.sleep(3)
