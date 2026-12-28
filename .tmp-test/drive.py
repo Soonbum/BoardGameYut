@@ -22,6 +22,10 @@ adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed'
 adb('shell','settings','put','global','hide_error_dialogs','1')
 launch=lambda: adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',f'{pkg}/.MainActivity')
 print(launch().stdout); time.sleep(15); shot('1-setup')
+for _ in range(3):
+    if not tap('Wait'): break
+    time.sleep(6)
+shot('1b')
 f=[n for n in nodes() if n.get('text')=='플레이어 1']
 if f:
     x1,y1,x2,y2=map(int,re.findall(r'\d+',f[-1].get('bounds'))); print('tap color',x1-80,(y1+y2)//2); adb('shell','input','tap',str(x1-80),str((y1+y2)//2))
@@ -36,7 +40,7 @@ time.sleep(12); shot('4-game')
 for i,a in enumerate(actions): tap(a); time.sleep(12); shot(f'5-action{i}')
 adb('shell','settings','put','system','accelerometer_rotation','0'); adb('shell','settings','put','system','user_rotation','1'); time.sleep(12); shot('6-landscape')
 adb('shell','settings','put','system','user_rotation','0'); time.sleep(5)
-adb('shell','input','keyevent','4'); time.sleep(3); print('BACK', 'Google search' in str([n.get('content-desc') for n in nodes()])); launch(); time.sleep(6); shot('6b-back-again')
+adb('shell','input','keyevent','4'); time.sleep(3); print('BACK', 'Google search' in str([n.get('content-desc') for n in nodes()])); print('REOPEN',launch().stdout); time.sleep(4); shot('6b-back-again')
 print('update',adb('install','-r',apk2)); print(re.findall('version(?:Name|Code)=.*',adb('shell','dumpsys','package',pkg).stdout))
 print(launch().stdout); time.sleep(15); shot('7-after-update'); print([n.get('text') for n in nodes() if n.get('text')][:40])
 adb('shell','input','keyevent','3'); time.sleep(5); print(launch().stdout); time.sleep(5); shot('8-home-return')

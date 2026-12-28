@@ -83,6 +83,13 @@ public class MainActivity extends Activity {
         if (hasFocus) hideSystemBars();
     }
 
+    /** 뒤로 가기를 눌러도 게임을 닫지 않고 홈 화면으로만 나가, 돌아오면 하던 화면이 바로 보인다. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        moveTaskToBack(true);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
