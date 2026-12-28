@@ -1,0 +1,33 @@
+name: 임시 APK 확인
+on:
+  push:
+    branches: [claude/project-thread-x6u7vi]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci && npm test && npm run build
+      - name: apk
+        run: |
+          export ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/k.p12
+          keytool -genkeypair -storetype PKCS12 -keystore $ANDROID_KEYSTORE_FILE -alias boardgame -storepass android -keyalg RSA -keysize 2048 -validity 100 -dname CN=test
+          for n in 1 2; do APP_BUILD_NUMBER=$n android/gradlew -p android :app:assembleRelease; cp android/app/build/outputs/apk/release/app-release.apk $n.apk; done
+          ls -l *.apk; $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs 1.apk; $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging 1.apk | head -12
+          sudo chmod 666 /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: python3 .tmp-test/drive.py io.github.soonbum.yut 1.apk 2.apk "게임 시작" "윷 던지기"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots, path: shots }
