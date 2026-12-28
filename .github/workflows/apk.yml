@@ -1,0 +1,62 @@
+name: APK 빌드와 Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 커밋 수를 버전 번호로 쓴다.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: APK 빌드
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+        run: |
+          # 서명 키가 달라지면 이미 설치한 앱에 덮어 설치할 수 없으므로, 키가 없으면 배포하지 않는다.
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::저장소 Settings → Secrets and variables → Actions에 ANDROID_KEYSTORE_BASE64가 없습니다."
+            exit 1
+          fi
+          base64 -d <<< "$KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
+          export APP_BUILD_NUMBER=$(git rev-list --count HEAD)
+          android/gradlew -p android :app:assembleRelease
+          rm "$ANDROID_KEYSTORE_FILE"
+          cp android/app/build/outputs/apk/release/app-release.apk BoardGameYut.apk
+          echo "TAG=v1.0.$APP_BUILD_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Release에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 같은 커밋을 다시 빌드하면 있던 Release의 파일만 바꾼다.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" BoardGameYut.apk --clobber
+          else
+            gh release create "$TAG" BoardGameYut.apk --target "$GITHUB_SHA" --title "윷놀이 $TAG" --generate-notes --latest
+          fi

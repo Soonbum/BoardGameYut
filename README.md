@@ -4,6 +4,13 @@ three.js와 React로 만든 3D 윷놀이입니다. 한 기기에서 2\~20명이 
 
 **온라인으로 바로 플레이: <https://soonbum.github.io/BoardGameYut/>** (PC, 휴대전화 모두 가능)
 
+## 안드로이드 앱(APK)으로 설치하기
+
+1. 휴대전화에서 [BoardGameYut.apk](https://github.com/Soonbum/BoardGameYut/releases/latest/download/BoardGameYut.apk)를 받습니다. 항상 최신 버전입니다.
+2. 받은 파일을 엽니다. 처음에는 "출처를 알 수 없는 앱" 설치를 허용해야 합니다.
+
+안드로이드 8.0 이상에서 되고, 설치한 뒤에는 인터넷 없이도 할 수 있습니다. 새 버전은 같은 방법으로 받아 덮어 설치하면 되며, 설정과 진행 중인 게임은 그대로 남습니다. 브라우저에서 하던 게임은 앱으로 이어지지 않습니다.
+
 ## PC에 설치해서 실행하기
 
 직접 빌드해 내 컴퓨터에서 실행하는 방법입니다. 한 번 설치하면 인터넷 없이도 플레이할 수 있습니다.
@@ -46,6 +53,13 @@ npm run build    # dist/에 정적 파일 생성
 
 `main`에 올라간 코드는 테스트와 빌드를 통과하면 GitHub Actions가 <https://soonbum.github.io/BoardGameYut/>에 배포합니다.
 처음 한 번은 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꿔야 합니다.
+
+## APK 자동 빌드
+
+`main`에 코드가 올라가면 GitHub Actions(`apk.yml`)가 테스트하고 APK를 빌드해 [Releases](https://github.com/Soonbum/BoardGameYut/releases)에 올립니다. 버전은 `1.0.커밋수`로 저절로 올라갑니다.
+
+- 서명 키는 저장소 Settings → Secrets and variables → Actions의 `ANDROID_KEYSTORE_BASE64`에 있습니다(키 저장소 파일을 base64로 바꾼 값). 키를 바꾸거나 잃어버리면 이미 설치한 앱에 덮어 설치할 수 없습니다.
+- 직접 빌드하려면 Android SDK를 설치하고 `npm run build` 뒤에 `android/gradlew -p android :app:assembleRelease`를 실행합니다. 이렇게 만든 APK는 디버그 키로 서명되므로 Release의 앱 위에는 설치되지 않습니다.
 
 ## 기능
 
