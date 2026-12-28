@@ -20,7 +20,7 @@ def tap(label,last=False):
 print(adb('install',apk1)); print(adb('shell','dumpsys','package','com.google.android.webview').stdout.count('versionName'), re.findall('versionName=.*',adb('shell','dumpsys','package','com.google.android.webview').stdout))
 adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed')
 adb('shell','settings','put','global','hide_error_dialogs','1')
-launch=lambda: adb('shell','am','start','-W','-n',f'{pkg}/.MainActivity')
+launch=lambda: adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',f'{pkg}/.MainActivity')
 print(launch().stdout); time.sleep(15); shot('1-setup')
 f=[n for n in nodes() if n.get('text')=='플레이어 1']
 if f:
@@ -39,7 +39,7 @@ adb('shell','settings','put','system','user_rotation','0'); time.sleep(5)
 adb('shell','input','keyevent','4'); time.sleep(3); print('BACK', 'Google search' in str([n.get('content-desc') for n in nodes()])); launch(); time.sleep(6); shot('6b-back-again')
 print('update',adb('install','-r',apk2)); print(re.findall('version(?:Name|Code)=.*',adb('shell','dumpsys','package',pkg).stdout))
 print(launch().stdout); time.sleep(15); shot('7-after-update'); print([n.get('text') for n in nodes() if n.get('text')][:40])
-adb('shell','input','keyevent','3'); time.sleep(3); shot('8-home')
+adb('shell','input','keyevent','3'); time.sleep(5); print(launch().stdout); time.sleep(5); shot('8-home-return')
 log=adb('logcat','-d').stdout; open('shots/logcat.txt','w').write(log)
 print('\n'.join(l for l in log.splitlines() if re.search(r'chromium.*CONSOLE|FATAL|WebGL',l))[:4000])
 
